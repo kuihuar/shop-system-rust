@@ -1,0 +1,6 @@
+# Cargo build output (any crate)
+target/
+
+# SQLite databases
+data/
+*.db

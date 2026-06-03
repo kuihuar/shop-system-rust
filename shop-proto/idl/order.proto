@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package shop.order;
+
+import "base.proto";
+
+option java_multiple_files = true;
+
+message OrderItem {
+  string sku_id = 1;
+  int32 qty = 2;
+  int32 price = 3;
+}
+
+message Order {
+  string id = 1;
+  int64 user_id = 2;
+  string status = 3;
+  string workflow_id = 4;
+  repeated OrderItem items = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+  string progress = 8;
+}
+
+message CreateOrderReq {
+  int64 user_id = 1;
+  repeated OrderItem items = 2;
+  bool simulate_pay_fail = 3;
+}
+
+message CreateOrderResp {
+  shop.base.BaseResp base = 1;
+  string order_id = 2;
+}
+
+message GetOrderReq {
+  string order_id = 1;
+}
+
+message GetOrderResp {
+  shop.base.BaseResp base = 1;
+  Order order = 2;
+}
+
+message CancelOrderReq {
+  string order_id = 1;
+}
+
+message CancelOrderResp {
+  shop.base.BaseResp base = 1;
+}
+
+message ListOrdersReq {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListOrdersResp {
+  shop.base.BaseResp base = 1;
+  repeated Order orders = 2;
+  int32 total = 3;
+}
+
+service OrderService {
+  rpc CreateOrder(CreateOrderReq) returns (CreateOrderResp);
+  rpc GetOrder(GetOrderReq) returns (GetOrderResp);
+  rpc CancelOrder(CancelOrderReq) returns (CancelOrderResp);
+  rpc ListOrders(ListOrdersReq) returns (ListOrdersResp);
+}

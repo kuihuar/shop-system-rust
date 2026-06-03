@@ -1,0 +1,33 @@
+mod clients;
+mod error;
+mod repo;
+mod service;
+mod workflow;
+
+mod temporal;
+
+use anyhow::Result;
+
+use crate::{
+    clients::ExternalClients, repo::order_repo::OrderRepo, service::order_service::GrpcOrderService,
+};
+
+use tonic::transport::Server;
+
+use shop_proto::shop::order::order_service_server::OrderServiceServer;
+#[tokio::main]
+async fn main() -> Result<()> {
+    let clients = ExternalClients::connect().await?;
+    let repo = OrderRepo::new();
+    let svc = GrpcOrderService::new(repo, clients);
+    let addr = "0.0.0.0:8883".parse()?;
+    println!("order-service listening on {}", addr);
+
+    Server::builder()
+        .add_service(OrderServiceServer::new(svc))
+        .serve(addr)
+        .await?;
+    Ok(())
+}
+
+

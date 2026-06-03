@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package shop.stock;
+
+import "base.proto";
+
+option java_multiple_files = true;
+
+message SkuStock {
+  string sku_id = 1;
+  string name = 2;
+  int32 total_qty = 3;
+  int32 available_qty = 4;
+}
+
+message GetStockReq {
+  string sku_id = 1;
+}
+
+message GetStockResp {
+  shop.base.BaseResp base = 1;
+  SkuStock stock = 2;
+}
+
+message ReserveStockReq {
+  string sku_id = 1;
+  int32 qty = 2;
+  string order_id = 3;
+}
+
+message ReserveStockResp {
+  shop.base.BaseResp base = 1;
+}
+
+message ReleaseStockReq {
+  string sku_id = 1;
+  int32 qty = 2;
+  string order_id = 3;
+}
+
+message ReleaseStockResp {
+  shop.base.BaseResp base = 1;
+}
+
+service StockService {
+  rpc GetStock(GetStockReq) returns (GetStockResp);
+  rpc ReserveStock(ReserveStockReq) returns (ReserveStockResp);
+  rpc ReleaseStock(ReleaseStockReq) returns (ReleaseStockResp);
+}

@@ -1,0 +1,13 @@
+[package]
+name = "user-service"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.102"
+bcrypt = "0.19.1"
+shared = { version = "0.1.0", path = "../shared" }
+shop-proto = { version = "0.1.0", path = "../shop-proto" }
+tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread"] }
+tonic = "0.12"
+uuid = { version = "1.23.1", features = ["v4"] }

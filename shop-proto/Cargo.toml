@@ -1,0 +1,13 @@
+[package]
+name = "shop-proto"
+version = "0.1.0"
+edition = "2021"
+[lib]
+name = "shop_proto"    # 可选：Rust crate 名用下划线，import 为 shop_proto
+path = "src/lib.rs"    # 默认就是 src/lib.rs，可省略 [lib] 段
+[dependencies]
+tonic = "0.12"
+prost = "0.13"
+
+[build-dependencies]
+tonic-build = "0.12"
