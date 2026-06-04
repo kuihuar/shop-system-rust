@@ -145,3 +145,36 @@ sequenceDiagram
 | GetOrder progress | Temporal Query | repo 中 progress 字段（Activity 写入） |
 | 数据 | SQLite 持久化 | SQLite（`data/*.db`） |
 | 配置 | viper | figment（`config/default.toml`） |
+
+## 8. 服务寻址方式
+
+本项目**不使用** Consul / Nacos 等注册中心，采用 **figment 静态 URL** 点对点连接。
+
+```mermaid
+sequenceDiagram
+    participant GW as gateway
+    participant CFG as config_default.toml
+    participant US as user-service
+
+    Note over GW: 启动时
+    GW->>CFG: load gateway profile
+    CFG-->>GW: user_service_url=http://127.0.0.1:8881
+    GW->>US: Channel connect once
+    Note over GW,US: 运行期不刷新地址
+```
+
+| 调用方 | 配置键 | 默认值 |
+|--------|--------|--------|
+| gateway → user | `gateway.user_service_url` | `http://127.0.0.1:8881` |
+| gateway → stock | `gateway.stock_service_url` | `http://127.0.0.1:8882` |
+| gateway → order | `gateway.order_service_url` | `http://127.0.0.1:8883` |
+| order Activity → user/stock | `order_service.user_service_url` 等 | 同上 |
+
+实现位置：
+
+- [`gateway/src/clients.rs`](../../gateway/src/clients.rs) — 启动时 `Channel::from_shared(...).connect()`
+- [`order-service/src/clients.rs`](../../order-service/src/clients.rs) — 同上
+
+**当前未实现：** 动态服务发现、多实例负载均衡、连接失败自动切换。
+
+生产环境推荐与进阶选型见 [微服务治理 — 服务注册与发现](./service-governance.md#3-服务注册与发现)。

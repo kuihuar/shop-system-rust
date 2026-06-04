@@ -13,6 +13,7 @@
 | [Protobuf 与 gRPC](./architecture/proto.md) | IDL、代码生成、接口定义 |
 | [数据与状态](./architecture/data-and-state.md) | 存储方案、订单状态机 |
 | [错误码规范](./architecture/error-codes.md) | 统一 errno 与 HTTP 映射 |
+| [微服务治理](./architecture/service-governance.md) | 服务发现、限流、降级与韧性（现状 + 推荐选型） |
 | [HTTP API](./api/http-api.md) | Gateway REST 接口 |
 | [Rust 知识点](./knowledge-points/rust-stack.md) | 项目中用到的 Rust/框架要点 |
 | [构建与运行](./development/build-run-test.md) | 编译、启动、验证命令 |

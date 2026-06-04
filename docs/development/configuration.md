@@ -140,6 +140,46 @@ listen_addr = "127.0.0.1:8080"
 | 本地配置不生效 | 确认文件名为 `config/local.toml` 且路径正确 |
 | K8s 部署 | ConfigMap 挂载 `default.toml` 或直接用 env 注入 |
 
+## 11. 规划配置项（未实现）
+
+以下配置段为 [微服务治理](../architecture/service-governance.md) 文档中的**设计预留**，当前 `shared/src/config.rs` 与 `config/default.toml` **尚未包含**，仅供后续实现参考。
+
+### `[rate_limit]`（规划）
+
+| 键 | 建议默认值 | 说明 |
+|----|------------|------|
+| `enabled` | `false` | 是否启用限流 |
+| `global_rps` | `100` | Gateway 全局限流（req/s） |
+| `per_ip_rps` | `20` | 按客户端 IP 限流（req/s） |
+
+```toml
+# 规划示例 — 当前无效
+[rate_limit]
+enabled = true
+global_rps = 100
+per_ip_rps = 20
+```
+
+环境变量（规划）：`SHOP_RATE_LIMIT__GLOBAL_RPS=100`
+
+### `[resilience]`（规划）
+
+| 键 | 建议默认值 | 说明 |
+|----|------------|------|
+| `grpc_timeout_secs` | `10` | 出站 gRPC 请求超时 |
+| `retry_max` | `2` | 幂等读请求最大重试次数 |
+| `circuit_breaker_threshold` | `5` | 连续失败次数触发熔断 |
+
+```toml
+# 规划示例 — 当前无效
+[resilience]
+grpc_timeout_secs = 10
+retry_max = 2
+circuit_breaker_threshold = 5
+```
+
+实现时需：在 `shared/src/config.rs` 增加 struct、`load("rate_limit")` / `load("resilience")`，并在 gateway / clients 中消费。
+
 ## 10. 扩展新配置项
 
 1. 在 `config/default.toml` 对应 profile 增加字段

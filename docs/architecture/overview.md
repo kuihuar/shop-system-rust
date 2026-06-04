@@ -95,4 +95,5 @@ src/
 
 - Gateway 登录路由为 `/api/v1/user/login`（Go 版为 `/api/v1/users/login`，需注意差异）
 - Cancel 流程未实现 Go 版的 RefundPayment Activity
-- 尚未接入 tracing / OpenTelemetry（见 [可观测性](../development/observability.md) 实施计划）
+- 已接入 OpenTelemetry，见 [可观测性](../development/observability.md)
+- 服务注册/限流/熔断尚未实现，见 [微服务治理](./service-governance.md)（含推荐选型）

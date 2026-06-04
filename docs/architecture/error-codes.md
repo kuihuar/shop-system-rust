@@ -55,3 +55,14 @@ ApplicationFailure::non_retryable(anyhow!(...)).into()  // ActivityError
 支付失败等可预期错误使用 non_retryable，避免无意义重试。
 
 Workflow 内对 Activity 结果 `.is_err()` 时走补偿分支（如 `mark_failed`、`release_stock`）。
+
+## 5. 规划错误码（未实现）
+
+以下错误码为 [微服务治理](../architecture/service-governance.md) 中限流/降级方案的**设计预留**，当前 `shared/src/errno.rs` **尚未定义**。
+
+| 常量（规划） | 值 | message | 典型场景 | HTTP |
+|--------------|-----|---------|----------|------|
+| `ERR_RATE_LIMITED` | 10007 | rate limited | Gateway / gRPC 限流 | 429 |
+| `ERR_UNAVAILABLE` | 10008 | service unavailable | 下游熔断、超时、过载 | 503 |
+
+实现时需同步更新 `shared/src/errno.rs`、Gateway handler 映射与本文档错误码表。
