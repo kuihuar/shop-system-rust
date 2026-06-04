@@ -2,16 +2,16 @@
 
 ## 1. 存储方案总览
 
-| 服务 | 当前实现 | 数据结构 | 持久化 |
-|------|----------|----------|--------|
-| user-service | `UserRepo` | `HashMap` + bcrypt | 否（内存） |
-| stock-service | `StockRepo` | SKU + reservation `HashMap` | 否（内存） |
-| order-service | `OrderRepo` | `HashMap<String, OrderRecord>` | 否（内存） |
-| shared | `db` 模块 | sqlx SQLite API | **未接入** |
+| 服务 | 实现 | 数据库文件 | 持久化 |
+|------|------|-----------|--------|
+| user-service | `UserRepo` + sqlx | `data/user.db` | 是 |
+| stock-service | `StockRepo` + sqlx | `data/stock.db` | 是 |
+| order-service | `OrderRepo` + sqlx | `data/order.db` | 是 |
+| Temporal | dev server | `data/temporal.db` | 是（workflow 历史） |
 
-所有 repo 使用 `Arc<Mutex<RepoInner>>` 保证多线程/异步并发安全。
+数据库路径由 figment 配置 `[*_service].db_path` 控制，详见 [配置管理](../development/configuration.md)。
 
-**影响:** 任意服务重启后数据清空；Temporal 中正在运行的 Workflow 可能因 Activity 读不到订单而失败。
+各 repo 持有 `SqlitePool`（`max_connections=1`），schema 在启动时通过 `shared::db::migrate()` 执行。
 
 ## 2. user-service 数据模型
 
@@ -19,23 +19,21 @@
 UserRecord {
     id, username, password_hash, created_at
 }
-// tokens: token -> user_id（登录/注册时写入）
 ```
 
 - 密码：`bcrypt` 哈希，不明文存储
-- Token：UUID hex，每次登录/注册生成新 token
+- Token：UUID hex，每次登录/注册生成，**不持久化**（与 Go 版一致）
 
 ## 3. stock-service 数据模型
 
 ```rust
 SkuRecord { sku_id, name, total_qty, reserved_qty }
-Reservation { qty, status: Reserved | Released }
-// key: (order_id, sku_id)
+-- reservations 表: order_id, sku_id, qty, status ('reserved' | 'released')
 ```
 
 **available_qty** = `total_qty - reserved_qty`
 
-**种子数据:**
+**种子数据**（`migrations/schema.sql` 中 `INSERT OR IGNORE`）:
 
 | SKU | 名称 | 总量 |
 |-----|------|------|
@@ -53,7 +51,8 @@ OrderRecord {
 OrderItemRecord { sku_id, qty, price }
 ```
 
-创建订单时 `status = CREATED`，`progress = "created"`，后续由 Temporal Activity 更新。
+- `orders` 与 `order_items` 分表存储
+- 创建订单时 `status = CREATED`，`progress = "created"`，后续由 Temporal Activity 更新
 
 ## 5. 订单状态机
 
@@ -76,7 +75,7 @@ OrderItemRecord { sku_id, qty, price }
 
 ## 6. Progress 字段
 
-非 Temporal Query，而是由 Activity `set_progress` 写入 repo，供 `GetOrder` 返回：
+由 Activity `set_progress` 写入 repo，供 `GetOrder` 返回：
 
 | progress 值 | 阶段 |
 |-------------|------|
@@ -89,23 +88,21 @@ OrderItemRecord { sku_id, qty, price }
 | `failed` | 失败 |
 | `cancelled` | 已取消 |
 
-## 7. 未来 SQLite 接入（shared::db）
+## 7. `shared::db` 工具
 
 `shared/src/db.rs` 提供:
 
-- `open(path)` — 打开 SQLite
-- `migrate(schema_path)` — 执行 schema SQL
-- `with_tx` — 事务封装
-
-Go 版使用 `data/user.db`、`data/stock.db`、`data/order.db` 及 `migrations/` 下 schema。Rust 版已接入 SQLite，**Temporal Workflow 逻辑无需改动**。
+- `open(path)` — 打开 SQLite，自动创建 `data/` 目录
+- `migrate(schema)` — 执行 DDL（支持多语句）
+- 外键：`PRAGMA foreign_keys = ON`
 
 ## 8. `data/` 目录文件
 
-| 文件 | 用途 | 启动方式 |
-|------|------|----------|
-| `user.db` | user-service | `cargo run -p user-service` |
-| `stock.db` | stock-service | `cargo run -p stock-service` |
-| `order.db` | order-service | `cargo run -p order-service` |
+| 文件 | 用途 | 配置/启动 |
+|------|------|-----------|
+| `user.db` | user-service | `[user_service].db_path` |
+| `stock.db` | stock-service | `[stock_service].db_path` |
+| `order.db` | order-service | `[order_service].db_path` |
 | `temporal.db` | Temporal workflow 历史 | `temporal server start-dev --db-filename data/temporal.db` |
 
 以上文件已在 `.gitignore` 中忽略，不会提交到 Git。

@@ -16,6 +16,8 @@
 | [HTTP API](./api/http-api.md) | Gateway REST 接口 |
 | [Rust 知识点](./knowledge-points/rust-stack.md) | 项目中用到的 Rust/框架要点 |
 | [构建与运行](./development/build-run-test.md) | 编译、启动、验证命令 |
+| [配置管理](./development/configuration.md) | figment 配置、环境变量、profile |
+| [可观测性](./development/observability.md) | OpenTelemetry Traces/Metrics/Logs、日志文件 |
 
 ## 快速架构图
 
@@ -46,16 +48,20 @@
 | HTTP 网关 | Hertz | axum |
 | RPC | Kitex + Thrift | tonic + Protobuf |
 | 工作流 | Temporal Go SDK | Temporal Rust SDK 0.4 |
+| 配置 | viper | figment（`config/default.toml` + env） |
 | 持久化 | SQLite 各服务独立库 | SQLite（`data/*.db`） |
 | 端口 | 8080 / 8881-8883 / 7233 | 相同 |
 
 ## 快速启动
 
 ```bash
+# 0. 配置（可选，默认读 config/default.toml）
+# 详见 docs/development/configuration.md
+
 # 1. Temporal（workflow 历史持久化到 data/temporal.db）
 temporal server start-dev --db-filename data/temporal.db
 
-# 2. 各微服务 + 网关（详见 build-run-test.md）
+# 2. 各微服务 + 网关（从项目根目录启动）
 cargo run -p user-service
 cargo run -p stock-service
 cargo run -p order-service

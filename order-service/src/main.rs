@@ -7,6 +7,8 @@ mod temporal;
 use std::sync::Arc;
 
 use anyhow::Result;
+use shared::config::{OrderServiceConfig, load, load_telemetry};
+use shared::telemetry::{init, server_interceptor};
 use temporalio_sdk::{Worker, WorkerOptions};
 use temporalio_sdk_core::{CoreRuntime, RuntimeOptions};
 
@@ -25,10 +27,12 @@ use shop_proto::shop::order::order_service_server::OrderServiceServer;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let db_path = std::env::var("ORDER_DB_PATH")
-        .unwrap_or_else(|_| "sqlite://data/order.db?mode=rwc".to_string());
+    let telemetry_cfg = load_telemetry()?;
+    let _telemetry = init("order-service", &telemetry_cfg)?;
 
-    let pool = shared::db::open(&db_path).await?;
+    let cfg: OrderServiceConfig = load("order_service")?;
+
+    let pool = shared::db::open(&cfg.db_path).await?;
     shared::db::migrate(&pool, include_str!("../migrations/schema.sql")).await?;
 
     let runtime = CoreRuntime::new_assume_tokio(
@@ -38,8 +42,8 @@ async fn main() -> Result<()> {
     )
     .map_err(|e| anyhow::anyhow!("failed to create core runtime: {e}"))?;
 
-    let temporal_client = connect_temporal().await?;
-    let clients = ExternalClients::connect().await?;
+    let temporal_client = connect_temporal(&cfg).await?;
+    let clients = ExternalClients::connect(&cfg.user_service_url, &cfg.stock_service_url).await?;
     let repo = OrderRepo::new(pool);
 
     let activities = OrderActivities {
@@ -58,18 +62,23 @@ async fn main() -> Result<()> {
         .map_err(|e| anyhow::anyhow!("failed to create temporal worker: {e}"))?;
 
     let svc = GrpcOrderService::new(repo, clients, Arc::new(temporal_client));
-    let addr = "0.0.0.0:8883".parse()?;
+    let addr = cfg.listen_addr.parse()?;
 
-    println!("order-service listening on {} (db={})", addr, db_path);
+    tracing::info!(
+        listen_addr = %cfg.listen_addr,
+        db_path = %cfg.db_path,
+        temporal_url = %cfg.temporal_url,
+        "order-service listening"
+    );
 
     let grpc = Server::builder()
-        .add_service(OrderServiceServer::new(svc))
+        .add_service(OrderServiceServer::with_interceptor(svc, server_interceptor))
         .serve(addr);
 
     tokio::select! {
         result = worker.run() => {
             if let Err(e) = result {
-                eprintln!("temporal worker exited: {e}");
+                tracing::error!(error = %e, "temporal worker exited");
             }
         }
         result = grpc => {

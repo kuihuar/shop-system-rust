@@ -12,3 +12,19 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+
+[workspace.dependencies]
+anyhow = "1.0.102"
+figment = { version = "0.10.19", features = ["toml", "env"] }
+serde = { version = "1.0.228", features = ["derive"] }
+tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "time"] }
+tonic = "0.12"
+tracing = "0.1.41"
+tracing-appender = "0.2.3"
+tracing-opentelemetry = "0.28.0"
+tracing-subscriber = { version = "0.3.19", features = ["env-filter", "json"] }
+opentelemetry = { version = "0.27.1", features = ["trace", "metrics", "logs"] }
+opentelemetry_sdk = { version = "0.27.1", features = ["rt-tokio", "trace", "metrics", "logs"] }
+opentelemetry-otlp = { version = "0.27.0", features = ["grpc-tonic", "metrics", "logs"] }
+opentelemetry-appender-tracing = "0.27.0"
+opentelemetry-semantic-conventions = { version = "0.27.0", features = ["semconv_experimental"] }

@@ -29,7 +29,22 @@ cargo test
 cargo test -p shared
 ```
 
-## 3. 重新生成 Protobuf
+## 3. 配置（figment）
+
+完整说明见 [配置管理](./configuration.md)。可观测性见 [observability.md](./observability.md)。
+
+默认读 `config/default.toml`；本地覆盖 `config/local.toml`；环境变量前缀 `SHOP_`（双下划线分隔层级）。
+
+```bash
+export SHOP_USER_SERVICE__DB_PATH=sqlite://data/user.db?mode=rwc
+export SHOP_GATEWAY__LISTEN_ADDR=0.0.0.0:8080
+```
+
+各服务 profile：`gateway` / `user_service` / `stock_service` / `order_service`。
+
+**注意：** 须从项目根目录启动，配置路径才正确。
+
+## 4. 重新生成 Protobuf
 
 ```bash
 cd shop-proto && cargo build
@@ -37,7 +52,7 @@ cd shop-proto && cargo build
 
 修改 `idl/*.proto` 后执行，并提交 `src/gen/` 变更。
 
-## 4. 启动顺序
+## 5. 启动顺序
 
 **终端 1 — Temporal**
 
@@ -81,13 +96,13 @@ cargo run -p gateway
 # listening on 0.0.0.0:8080
 ```
 
-## 5. 健康检查
+## 6. 健康检查
 
 ```bash
 lsof -i :7233 -i :8080 -i :8881 -i :8882 -i :8883
 ```
 
-## 6. 端到端验证（HTTP，推荐）
+## 7. 端到端验证（HTTP，推荐）
 
 ```bash
 # 1. 注册
@@ -120,7 +135,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/orders \
 - 正常单：`status=PAID`, `progress=paid`, SKU001 available 减少后恢复（若取消）
 - 失败单：`status=FAILED`, `progress=failed`
 
-## 7. gRPC 直连验证（可选）
+## 8. gRPC 直连验证（可选）
 
 ```bash
 grpcurl -plaintext -import-path shop-proto/idl -proto user.proto \
@@ -128,7 +143,7 @@ grpcurl -plaintext -import-path shop-proto/idl -proto user.proto \
   127.0.0.1:8881 shop.user.UserService/Register
 ```
 
-## 8. Temporal 验证
+## 9. Temporal 验证
 
 - Web UI: http://localhost:8233
 - 搜索 Workflow ID: `create-order-<uuid>` 或 `cancel-order-<uuid>`
@@ -139,7 +154,7 @@ temporal workflow list
 temporal workflow show --workflow-id create-order-<uuid>
 ```
 
-## 9. 常见问题
+## 10. 常见问题
 
 | 现象 | 排查 |
 |------|------|
@@ -147,9 +162,10 @@ temporal workflow show --workflow-id create-order-<uuid>
 | connection refused 8881 | user-service 未启动 |
 | workflow start 失败 | 检查 7233 Temporal、namespace default |
 | 重启后用户/订单丢失 | 检查各服务是否使用 `data/*.db`；Temporal 需带 `--db-filename` |
+| 配置不生效 | 确认从项目根目录启动；检查 `SHOP_*` 环境变量命名（双下划线） |
 | gateway 404 login | 确认路径 `/api/v1/user/login`（非 users） |
 
-## 10. 与 Go 版启动对照
+## 11. 与 Go 版启动对照
 
 Go 版 README:
 

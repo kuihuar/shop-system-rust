@@ -25,70 +25,79 @@ impl StockService for GrpcStockService {
         &self,
         request: Request<GetStockReq>,
     ) -> Result<Response<GetStockResp>, Status> {
-        let req = request.into_inner();
+        shared::telemetry::run_grpc_server("GetStock", request, |request| async {
+            let req = request.into_inner();
 
-        if req.sku_id.trim().is_empty() {
-            return Ok(Response::new(GetStockResp {
-                base: Some(to_base(&AppError::InvalidParam)),
-                stock: None,
-            }));
-        }
+            if req.sku_id.trim().is_empty() {
+                return Ok(Response::new(GetStockResp {
+                    base: Some(to_base(&AppError::InvalidParam)),
+                    stock: None,
+                }));
+            }
 
-        match self.repo.get_stock(&req.sku_id).await {
-            Ok(s) => Ok(Response::new(GetStockResp {
-                base: Some(ok_base()),
-                stock: Some(SkuStock {
-                    sku_id: s.sku_id,
-                    name: s.name,
-                    total_qty: s.total_qty,
-                    available_qty: s.total_qty - s.reserved_qty,
-                }),
-            })),
-            Err(e) => Ok(Response::new(GetStockResp {
-                base: Some(to_base(&e)),
-                stock: None,
-            })),
-        }
+            match self.repo.get_stock(&req.sku_id).await {
+                Ok(s) => Ok(Response::new(GetStockResp {
+                    base: Some(ok_base()),
+                    stock: Some(SkuStock {
+                        sku_id: s.sku_id,
+                        name: s.name,
+                        total_qty: s.total_qty,
+                        available_qty: s.total_qty - s.reserved_qty,
+                    }),
+                })),
+                Err(e) => Ok(Response::new(GetStockResp {
+                    base: Some(to_base(&e)),
+                    stock: None,
+                })),
+            }
+        })
+        .await
     }
 
     async fn reserve_stock(
         &self,
         request: Request<ReserveStockReq>,
     ) -> Result<Response<ReserveStockResp>, Status> {
-        let req = request.into_inner();
+        shared::telemetry::run_grpc_server("ReserveStock", request, |request| async {
+            let req = request.into_inner();
 
-        match self
-            .repo
-            .reserve_stock(&req.sku_id, req.qty, &req.order_id)
-            .await
-        {
-            Ok(()) => Ok(Response::new(ReserveStockResp {
-                base: Some(ok_base()),
-            })),
-            Err(e) => Ok(Response::new(ReserveStockResp {
-                base: Some(to_base(&e)),
-            })),
-        }
+            match self
+                .repo
+                .reserve_stock(&req.sku_id, req.qty, &req.order_id)
+                .await
+            {
+                Ok(()) => Ok(Response::new(ReserveStockResp {
+                    base: Some(ok_base()),
+                })),
+                Err(e) => Ok(Response::new(ReserveStockResp {
+                    base: Some(to_base(&e)),
+                })),
+            }
+        })
+        .await
     }
 
     async fn release_stock(
         &self,
         request: Request<ReleaseStockReq>,
     ) -> Result<Response<ReleaseStockResp>, Status> {
-        let req = request.into_inner();
+        shared::telemetry::run_grpc_server("ReleaseStock", request, |request| async {
+            let req = request.into_inner();
 
-        match self
-            .repo
-            .release_stock(&req.sku_id, &req.order_id, req.qty)
-            .await
-        {
-            Ok(()) => Ok(Response::new(ReleaseStockResp {
-                base: Some(ok_base()),
-            })),
-            Err(e) => Ok(Response::new(ReleaseStockResp {
-                base: Some(to_base(&e)),
-            })),
-        }
+            match self
+                .repo
+                .release_stock(&req.sku_id, &req.order_id, req.qty)
+                .await
+            {
+                Ok(()) => Ok(Response::new(ReleaseStockResp {
+                    base: Some(ok_base()),
+                })),
+                Err(e) => Ok(Response::new(ReleaseStockResp {
+                    base: Some(to_base(&e)),
+                })),
+            }
+        })
+        .await
     }
 }
 

@@ -59,7 +59,7 @@ sequenceDiagram
 
     C->>G: POST /users/register
     G->>U: Register(username, password)
-    U->>U: bcrypt hash + 存内存 + 生成 token
+    U->>U: bcrypt hash + 写入 SQLite + 生成 token
     U-->>G: BaseResp + user_id + token
     G-->>C: JSON { code:0, data:{ user_id, token } }
 ```
@@ -143,4 +143,5 @@ sequenceDiagram
 | 支付失败 | Release + Failed | 相同 |
 | 取消已支付订单 | Refund + Release | 仅 Release |
 | GetOrder progress | Temporal Query | repo 中 progress 字段（Activity 写入） |
-| 数据 | SQLite 持久化 | 内存，重启丢失 |
+| 数据 | SQLite 持久化 | SQLite（`data/*.db`） |
+| 配置 | viper | figment（`config/default.toml`） |

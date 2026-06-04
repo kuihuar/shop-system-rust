@@ -5,25 +5,34 @@ mod service;
 use anyhow::Result;
 use repo::user_repo::UserRepo;
 use service::user_service::GrpcUserService;
+use shared::config::{UserServiceConfig, load, load_telemetry};
+use shared::telemetry::{init, server_interceptor};
 use tonic::transport::Server;
 
 use shop_proto::shop::user::user_service_server::UserServiceServer;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let db_path = std::env::var("USER_DB_PATH")
-        .unwrap_or_else(|_| "sqlite://data/user.db?mode=rwc".to_string());
+    let telemetry_cfg = load_telemetry()?;
+    let _telemetry = init("user-service", &telemetry_cfg)?;
 
-    let pool = shared::db::open(&db_path).await?;
+    let cfg: UserServiceConfig = load("user_service")?;
+
+    let pool = shared::db::open(&cfg.db_path).await?;
     shared::db::migrate(&pool, include_str!("../migrations/schema.sql")).await?;
-    let addr = "0.0.0.0:8881".parse()?;
+
+    let addr = cfg.listen_addr.parse()?;
     let repo = UserRepo::new(pool);
     let svc = GrpcUserService::new(repo);
 
-    println!("user-service listening on {} (db={})", addr, db_path);
+    tracing::info!(
+        listen_addr = %cfg.listen_addr,
+        db_path = %cfg.db_path,
+        "user-service listening"
+    );
 
     Server::builder()
-        .add_service(UserServiceServer::new(svc))
+        .add_service(UserServiceServer::with_interceptor(svc, server_interceptor))
         .serve(addr)
         .await?;
 

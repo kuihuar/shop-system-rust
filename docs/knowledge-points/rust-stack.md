@@ -83,21 +83,33 @@
 
 - **bcrypt:** 密码哈希与验证（user-service）
 - **uuid:** 订单 ID、token 随机性
-- Token 存内存 map，无 JWT 过期机制（练习项目）
+- Token 存内存 map，无 JWT 过期机制（练习项目）；用户数据已持久化到 SQLite
 
 ## 10. 分层架构模式
 
 ```
 Handler (gRPC/HTTP)  →  校验参数、组装 Response
        ↓
-Repo                 →  存储抽象（可替换 SQLite）
+Repo                 →  SQLite 持久化（sqlx）
        ↓
 External Client    →  跨服务 gRPC（order → user/stock）
 ```
 
 Temporal 将「长流程编排」从 Handler 中剥离到 Workflow，Handler 只负责「启动」与「查询」。
 
-## 11. 相关学习资源
+## 11. 配置（figment）
+
+| 概念 | 项目中的体现 |
+|------|--------------|
+| 多源 merge | `Figment::new().merge(Toml::file(...)).merge(Env::...)` |
+| Profile 选段 | `.select("user_service")` 对应 TOML `[user_service]` |
+| 反序列化 | `shared::config::load::<UserServiceConfig>("user_service")` |
+| 本地覆盖 | `config/local.toml`（gitignore） |
+| env 覆盖 | `SHOP_USER_SERVICE__DB_PATH`（双下划线） |
+
+详见 [配置管理](../development/configuration.md)。
+
+## 12. 相关学习资源
 
 - [tonic 文档](https://github.com/hyperium/tonic)
 - [axum 文档](https://docs.rs/axum)

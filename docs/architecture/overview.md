@@ -16,7 +16,7 @@
 | Crate | 类型 | 说明 |
 |-------|------|------|
 | `shop-proto` | 库 | Protobuf IDL + 生成 gRPC 桩代码 |
-| `shared` | 库 | 公共错误码、订单状态、SQLite 工具（预留） |
+| `shared` | 库 | 公共错误码、订单状态、SQLite、figment 配置 |
 | `gateway` | 二进制 | HTTP → gRPC 网关 |
 | `user-service` | 二进制 | 用户注册/登录/查询 |
 | `stock-service` | 二进制 | 库存查询/预占/释放 |
@@ -53,7 +53,8 @@ Temporal 配置：
 | 密码 | bcrypt | user-service 密码哈希 |
 | ID | uuid | 订单 ID、Token |
 | 错误聚合 | anyhow | 主函数/连接错误 |
-| DB（预留） | sqlx + SQLite | shared::db，服务尚未接入 |
+| 配置 | figment + serde | `config/default.toml` + env |
+| DB | sqlx + SQLite | `shared::db`，各服务独立 `data/*.db` |
 
 ## 5. 分层模式（各微服务通用）
 
@@ -61,9 +62,9 @@ Temporal 配置：
 
 ```
 src/
-  main.rs           # 启动、依赖注入、监听端口
+  main.rs           # figment 加载配置、启动、依赖注入
   error.rs          # AppError + errno 映射
-  repo/             # 数据访问（当前内存 HashMap）
+  repo/             # SQLite 数据访问（sqlx）
   service/          # gRPC Handler（实现 proto 生成的 Service trait）
 ```
 
@@ -82,9 +83,16 @@ src/
 4. Temporal Worker（运行在 order-service 进程内）执行 Activity
 5. Activity 内再 gRPC 调用 user-service / stock-service，并更新 order repo
 
-## 7. 当前限制（实现阶段）
+## 7. 配置
 
-- 各服务数据存于**进程内存**，重启后丢失
-- `shared::db` SQLite 工具已准备，尚未接入各 repo
+统一由 `shared::config::load(profile)` 加载，详见 [配置管理](../development/configuration.md)。
+
+- 默认：`config/default.toml`
+- 本地：`config/local.toml`（gitignore）
+- 环境变量：`SHOP_<PROFILE>__<KEY>`
+
+## 8. 当前限制（实现阶段）
+
 - Gateway 登录路由为 `/api/v1/user/login`（Go 版为 `/api/v1/users/login`，需注意差异）
 - Cancel 流程未实现 Go 版的 RefundPayment Activity
+- 尚未接入 tracing / OpenTelemetry（见 [可观测性](../development/observability.md) 实施计划）

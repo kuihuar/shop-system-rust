@@ -5,7 +5,7 @@
 | 概念 | 在本项目中的实现 |
 |------|------------------|
 | **Temporal Server** | 本地 `temporal server start-dev --db-filename data/temporal.db`，`:7233` |
-| **Client** | `order-service` 内 `connect_temporal()`，用于 `start_workflow` |
+| **Client** | `order-service` 内 `connect_temporal(&cfg)`，地址来自 `[order_service].temporal_url` |
 | **Worker** | 与 gRPC Server 同进程，`Worker::new` + `worker.run()` |
 | **Task Queue** | `"shop-order"`（`temporal/types.rs::TASK_QUEUE`） |
 | **Workflow** |  durable 编排逻辑，不含副作用 |

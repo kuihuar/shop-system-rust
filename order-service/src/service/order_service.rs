@@ -42,6 +42,7 @@ impl OrderService for GrpcOrderService {
         &self,
         request: Request<CreateOrderReq>,
     ) -> Result<Response<CreateOrderResp>, Status> {
+        shared::telemetry::run_grpc_server("CreateOrder", request, |request| async {
         let req = request.into_inner();
         if req.user_id <= 0 || req.items.is_empty() {
             return Ok(Response::new(CreateOrderResp {
@@ -121,15 +122,19 @@ impl OrderService for GrpcOrderService {
             }));
         }
         let _ = self.repo.set_workflow_id(&order_id, &wf_id).await;
+        shared::telemetry::metrics::record_order_created();
         Ok(Response::new(CreateOrderResp {
             base: Some(ok_base()),
             order_id,
         }))
+        })
+        .await
     }
     async fn cancel_order(
         &self,
         request: Request<CancelOrderReq>,
     ) -> Result<Response<CancelOrderResp>, Status> {
+        shared::telemetry::run_grpc_server("CancelOrder", request, |request| async {
         let req = request.into_inner();
         let o = match self.repo.get(&req.order_id).await {
             Ok(o) => o,
@@ -182,11 +187,14 @@ impl OrderService for GrpcOrderService {
         Ok(Response::new(CancelOrderResp {
             base: Some(ok_base()),
         }))
+        })
+        .await
     }
     async fn get_order(
         &self,
         request: Request<GetOrderReq>,
     ) -> Result<Response<GetOrderResp>, Status> {
+        shared::telemetry::run_grpc_server("GetOrder", request, |request| async {
         let req = request.into_inner();
         if req.order_id.is_empty() {
             return Ok(Response::new(GetOrderResp {
@@ -204,13 +212,14 @@ impl OrderService for GrpcOrderService {
                 order: None,
             })),
         }
-        // unimplemented!()
+        })
+        .await
     }
     async fn list_orders(
         &self,
         request: Request<ListOrdersReq>,
     ) -> Result<Response<ListOrdersResp>, Status> {
-        //unimplemented!()
+        shared::telemetry::run_grpc_server("ListOrders", request, |request| async {
         let req = request.into_inner();
         match self.repo.list(req.user_id, req.page, req.page_size).await {
             Ok((orders, total)) => Ok(Response::new(ListOrdersResp {
@@ -224,6 +233,8 @@ impl OrderService for GrpcOrderService {
                 total: 0,
             })),
         }
+        })
+        .await
     }
 }
 

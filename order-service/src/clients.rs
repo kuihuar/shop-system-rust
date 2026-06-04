@@ -4,21 +4,35 @@ use shop_proto::shop::stock::{
     ReleaseStockReq, ReserveStockReq, stock_service_client::StockServiceClient,
 };
 use shop_proto::shop::user::{GetUserReq, user_service_client::UserServiceClient};
+use shared::telemetry::client_interceptor;
 
 use crate::error::AppError;
 use crate::repo::order_repo::OrderItemRecord;
 
+type InterceptedChannel = tonic::service::interceptor::InterceptedService<
+    tonic::transport::Channel,
+    fn(tonic::Request<()>) -> Result<tonic::Request<()>, tonic::Status>,
+>;
+
 #[derive(Clone)]
 pub struct ExternalClients {
-    user: UserServiceClient<tonic::transport::Channel>,
-    stock: StockServiceClient<tonic::transport::Channel>,
+    user: UserServiceClient<InterceptedChannel>,
+    stock: StockServiceClient<InterceptedChannel>,
 }
 
 impl ExternalClients {
-    pub async fn connect() -> Result<Self> {
-        let user = UserServiceClient::connect("http://127.0.0.1:8881").await?;
-        let stock = StockServiceClient::connect("http://127.0.0.1:8882").await?;
-        Ok(Self { user, stock })
+    pub async fn connect(user_service_url: &str, stock_service_url: &str) -> Result<Self> {
+        let user_channel = tonic::transport::Channel::from_shared(user_service_url.to_string())?
+            .connect()
+            .await?;
+        let stock_channel = tonic::transport::Channel::from_shared(stock_service_url.to_string())?
+            .connect()
+            .await?;
+
+        Ok(Self {
+            user: UserServiceClient::with_interceptor(user_channel, client_interceptor),
+            stock: StockServiceClient::with_interceptor(stock_channel, client_interceptor),
+        })
     }
 
     pub async fn validate_user(&mut self, user_id: i64) -> Result<(), AppError> {
@@ -40,6 +54,7 @@ impl ExternalClients {
         }
         Ok(())
     }
+
     pub async fn reserve_stock(
         &mut self,
         order_id: &str,
@@ -68,6 +83,7 @@ impl ExternalClients {
         }
         Ok(())
     }
+
     pub async fn release_stock(
         &mut self,
         order_id: &str,

@@ -1,0 +1,36 @@
+[gateway]
+listen_addr = "0.0.0.0:8080"
+user_service_url = "http://127.0.0.1:8881"
+stock_service_url = "http://127.0.0.1:8882"
+order_service_url = "http://127.0.0.1:8883"
+
+[user_service]
+listen_addr = "0.0.0.0:8881"
+db_path = "sqlite://data/user.db?mode=rwc"
+
+[stock_service]
+listen_addr = "0.0.0.0:8882"
+db_path = "sqlite://data/stock.db?mode=rwc"
+
+[order_service]
+listen_addr = "0.0.0.0:8883"
+db_path = "sqlite://data/order.db?mode=rwc"
+temporal_url = "http://127.0.0.1:7233"
+temporal_namespace = "default"
+user_service_url = "http://127.0.0.1:8881"
+stock_service_url = "http://127.0.0.1:8882"
+
+[telemetry]
+enabled = true
+otlp_endpoint = "http://127.0.0.1:4317"
+service_version = "0.1.0"
+environment = "dev"
+log_level = "info"
+trace_sampler = "always_on"
+metrics_export_interval_secs = 60
+log_to_stdout = true
+log_to_file = true
+log_file_dir = "logs"
+log_file_max_mb = 100
+log_file_max_files = 7
+log_json = false

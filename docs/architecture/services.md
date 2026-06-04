@@ -25,25 +25,26 @@
 
 | 模块 | 文件 | 说明 |
 |------|------|------|
+| `config` | `src/config.rs` | figment 加载、`GatewayConfig` 等 struct |
 | `errno` | `src/errno.rs` | 统一错误码常量与 `message()` |
 | `model::order_status` | `src/model/order_status.rs` | 订单状态枚举、`can_cancel()` |
-| `db` | `src/db.rs` | SQLite `open/migrate/with_tx`（预留） |
+| `db` | `src/db.rs` | SQLite `open/migrate` |
 
 ---
 
 ## gateway
 
 **路径:** `gateway/`  
-**端口:** `8080`
+**端口:** `8080`（可配置 `[gateway].listen_addr`）
 
 **职责:** 将 REST JSON 请求转换为后端 gRPC 调用。
 
 | 模块 | 说明 |
 |------|------|
-| `clients.rs` | 连接 8881/8882/8883 的 gRPC 客户端池 |
+| `clients.rs` | 按配置连接 user/stock/order gRPC |
 | `handler.rs` | axum handler：参数解析、RPC 调用、错误映射 |
 | `response.rs` | 统一 JSON 响应 `{ code, message, data? }` |
-| `main.rs` | 路由注册、CORS、启动 HTTP |
+| `main.rs` | `load("gateway")`、路由注册、CORS、启动 HTTP |
 
 **依赖:** axum, tower-http, tonic, shop-proto, shared
 
@@ -64,8 +65,10 @@
 
 | 模块 | 说明 |
 |------|------|
-| `repo/user_repo.rs` | 内存 `HashMap` 存用户与 token |
+| `repo/user_repo.rs` | SQLite 存用户（bcrypt 密码哈希） |
 | `service/user_service.rs` | 实现 `UserService` trait |
+
+**配置 profile:** `user_service`（`listen_addr`, `db_path`）
 
 **依赖:** bcrypt, uuid, tonic, shop-proto, shared
 
@@ -88,8 +91,10 @@
 
 | 模块 | 说明 |
 |------|------|
-| `repo/stock_repo.rs` | SKU + reservation 内存模型 |
+| `repo/stock_repo.rs` | SQLite SKU + reservation 模型 |
 | `service/stock_service.rs` | 实现 `StockService` trait |
+
+**配置 profile:** `stock_service`（`listen_addr`, `db_path`）
 
 ---
 
@@ -109,10 +114,12 @@
 
 | 模块 | 说明 |
 |------|------|
-| `repo/order_repo.rs` | 内存订单存储 |
+| `repo/order_repo.rs` | SQLite 订单 + order_items |
 | `service/order_service.rs` | gRPC + Temporal Client |
-| `clients.rs` | user/stock gRPC 客户端 |
+| `clients.rs` | 按配置连接 user/stock gRPC |
 | `temporal/` | Worker、Workflow、Activity |
+
+**配置 profile:** `order_service`（`listen_addr`, `db_path`, `temporal_*`, `*_service_url`）
 
 **进程内并发:** `tokio::select!` 同时运行 gRPC Server 与 Temporal Worker。
 

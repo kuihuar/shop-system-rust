@@ -103,6 +103,7 @@ impl OrderActivities {
     }
 
     #[activity]
+    #[tracing::instrument(skip(self, _ctx), fields(user_id))]
     pub async fn validate_user(
         self: Arc<Self>,
         _ctx: ActivityContext,
@@ -117,6 +118,7 @@ impl OrderActivities {
     }
 
     #[activity]
+    #[tracing::instrument(skip(self, _ctx), fields(order_id = %arg.order_id))]
     pub async fn reserve_stock(
         self: Arc<Self>,
         _ctx: ActivityContext,
@@ -165,6 +167,7 @@ impl OrderActivities {
     }
 
     #[activity]
+    #[tracing::instrument(skip(self, _ctx), fields(order_id = %arg.order_id))]
     pub async fn process_payment(
         self: Arc<Self>,
         _ctx: ActivityContext,

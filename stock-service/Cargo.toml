@@ -9,3 +9,4 @@ shared = { version = "0.1.0", path = "../shared" }
 shop-proto = { version = "0.1.0", path = "../shop-proto" }
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread"] }
 tonic = "0.12"
+tracing = { workspace = true }
